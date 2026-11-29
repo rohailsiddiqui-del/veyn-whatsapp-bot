@@ -76,3 +76,7 @@ whatsapp-bot/
 
 Requires Node.js 20+. Equivalent manual setup: `claude mcp add pakistan -- npx -y pakistan-mcp`.
 Validators check format/checksum only (no NADRA/FBR/PTA/bank lookups); Hijri dates use Umm al-Qura and can differ by a day from moon-sighting.
+
+### In-bot use of pakistan-toolkit
+
+`src/pk.mjs` wraps `pakistan-toolkit`. Order messages (cart, summary, confirmation) and the admin `orders` command now format amounts with lakh/crore grouping (`Rs 1,250` instead of `Rs.1250`), and `orders` shows a readable phone number (`0300-1234567`) when a contact has no name.
