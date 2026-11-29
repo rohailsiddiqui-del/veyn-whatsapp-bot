@@ -1,4 +1,5 @@
 // Strict-RAG answer engine: retrieve -> (gated) generate, else forward fallback.
+import { rs } from "./pk.mjs";
 import { CONFIG } from "./config.mjs";
 import { embedWithUsage, generateWithUsage } from "./gemini.mjs";
 import { loadStore, search } from "./store.mjs";
@@ -485,7 +486,7 @@ export async function answer(question, name = "", waId = null) {
       if (isYesConfirm(question)) {
         const ref = placeQsrOrder(waId, name, data);
         const reply = buildOrderConfirmation(ref, data, lang);
-        console.log(`[QSR Order] ${ref} placed by ${name || waId} | ${data.type} | Rs.${data.total}`);
+        console.log(`[QSR Order] ${ref} placed by ${name || waId} | ${data.type} | ${rs(data.total)}`);
         return { type: "order_placed", text: reply, hits: [] };
       }
       if (isNoCancel(question)) {
@@ -564,21 +565,21 @@ export async function answer(question, name = "", waId = null) {
         const total = cartItems.reduce((s, i) => s + ((i.price || 0) * (i.qty || 1)), 0);
         setOrderState(waId, "building_cart", { items: cartItems, total });
         const itemLines = cartItems
-          .map(i => `- ${i.name}${i.size ? ` (${i.size})` : ""} x${i.qty || 1} — Rs.${(i.price || 0) * (i.qty || 1)}`)
+          .map(i => `- ${i.name}${i.size ? ` (${i.size})` : ""} x${i.qty || 1} — ${rs((i.price || 0) * (i.qty || 1))}`)
           .join("\n");
         const reply = lang === "Roman Urdu"
-          ? `Done! 🍕\n\n*Aapki cart:*\n${itemLines}\n\n*Subtotal: Rs.${total}*\n\nKuch aur chahiye? Ya *confirm order* kaho jab ready ho 👇`
-          : `Done! 🍕\n\n*Your cart:*\n${itemLines}\n\n*Subtotal: Rs.${total}*\n\nAnything else? Or say *confirm order* when you're ready 👇`;
+          ? `Done! 🍕\n\n*Aapki cart:*\n${itemLines}\n\n*Subtotal: ${rs(total)}*\n\nKuch aur chahiye? Ya *confirm order* kaho jab ready ho 👇`
+          : `Done! 🍕\n\n*Your cart:*\n${itemLines}\n\n*Subtotal: ${rs(total)}*\n\nAnything else? Or say *confirm order* when you're ready 👇`;
         return { type: "answer", text: reply, hits: [] };
       }
       // No items detected — let LLM answer naturally (flavor questions, menu queries, etc.)
       // and append the cart reminder to whatever the LLM says
       const cartItemLines = existingItems
-        .map(i => `- ${i.name}${i.size ? ` (${i.size})` : ""} x${i.qty || 1} — Rs.${(i.price || 0) * (i.qty || 1)}`)
+        .map(i => `- ${i.name}${i.size ? ` (${i.size})` : ""} x${i.qty || 1} — ${rs((i.price || 0) * (i.qty || 1))}`)
         .join("\n");
       cartSuffix = lang === "Roman Urdu"
-        ? `\n\n---\n*Aapki cart abhi tak:*\n${cartItemLines}\n*Subtotal: Rs.${data.total || 0}*\n\nKuch aur add karna chahte hain? Ya *confirm order* kaho 🍕`
-        : `\n\n---\n*Your cart so far:*\n${cartItemLines}\n*Subtotal: Rs.${data.total || 0}*\n\nAdd anything else? Or say *confirm order* 🍕`;
+        ? `\n\n---\n*Aapki cart abhi tak:*\n${cartItemLines}\n*Subtotal: ${rs(data.total || 0)}*\n\nKuch aur add karna chahte hain? Ya *confirm order* kaho 🍕`
+        : `\n\n---\n*Your cart so far:*\n${cartItemLines}\n*Subtotal: ${rs(data.total || 0)}*\n\nAdd anything else? Or say *confirm order* 🍕`;
       // Fall through to LLM
     }
 
@@ -601,10 +602,10 @@ export async function answer(question, name = "", waId = null) {
       const total = items.reduce((s, i) => s + (i.price * (i.qty || 1)), 0);
       const orderData = { items, total };
       setOrderState(waId, "awaiting_type", orderData);
-      const itemsText = items.map(i => `- ${i.name}${i.size ? ` (${i.size})` : ""} x${i.qty || 1} — Rs.${i.price * (i.qty || 1)}`).join("\n");
+      const itemsText = items.map(i => `- ${i.name}${i.size ? ` (${i.size})` : ""} x${i.qty || 1} — ${rs(i.price * (i.qty || 1))}`).join("\n");
       const reply = lang === "Roman Urdu"
-        ? `Aapka order:\n${itemsText}\n\nSubtotal: Rs.${total}\n\nDelivery ya Pickup? 🏠🏪`
-        : `Your order:\n${itemsText}\n\nSubtotal: Rs.${total}\n\nDelivery or Pickup? 🏠🏪`;
+        ? `Aapka order:\n${itemsText}\n\nSubtotal: ${rs(total)}\n\nDelivery ya Pickup? 🏠🏪`
+        : `Your order:\n${itemsText}\n\nSubtotal: ${rs(total)}\n\nDelivery or Pickup? 🏠🏪`;
       return { type: "answer", text: reply, hits: [] };
     }
 
@@ -620,11 +621,11 @@ export async function answer(question, name = "", waId = null) {
         const total = newItems.reduce((s, i) => s + ((i.price || 0) * (i.qty || 1)), 0);
         setOrderState(waId, "building_cart", { items: newItems, total });
         const itemLines = newItems
-          .map(i => `- ${i.name}${i.size ? ` (${i.size})` : ""} x${i.qty || 1} — Rs.${(i.price || 0) * (i.qty || 1)}`)
+          .map(i => `- ${i.name}${i.size ? ` (${i.size})` : ""} x${i.qty || 1} — ${rs((i.price || 0) * (i.qty || 1))}`)
           .join("\n");
         const reply = lang === "Roman Urdu"
-          ? `Got it! 🍕\n\n*Aapki cart:*\n${itemLines}\n\n*Subtotal: Rs.${total}*\n\nKuch aur chahiye? Ya *confirm order* kaho jab ready ho 👇`
-          : `Got it! 🍕\n\n*Your cart:*\n${itemLines}\n\n*Subtotal: Rs.${total}*\n\nAnything else? Or say *confirm order* when you're ready 👇`;
+          ? `Got it! 🍕\n\n*Aapki cart:*\n${itemLines}\n\n*Subtotal: ${rs(total)}*\n\nKuch aur chahiye? Ya *confirm order* kaho jab ready ho 👇`
+          : `Got it! 🍕\n\n*Your cart:*\n${itemLines}\n\n*Subtotal: ${rs(total)}*\n\nAnything else? Or say *confirm order* when you're ready 👇`;
         return { type: "answer", text: reply, hits: [] };
       }
       // Couldn't extract items clearly — let LLM handle it naturally
@@ -966,7 +967,7 @@ function extractCity(address) {
 function buildOrderSummary(data, lang = "") {
   const items = (data.items || []);
   const itemLines = items.map(i =>
-    `- ${i.name}${i.size ? ` (${i.size})` : ""} x${i.qty || 1} — Rs.${(i.price || 0) * (i.qty || 1)}`
+    `- ${i.name}${i.size ? ` (${i.size})` : ""} x${i.qty || 1} — ${rs((i.price || 0) * (i.qty || 1))}`
   ).join("\n");
   const total = data.total || items.reduce((s, i) => s + (i.price || 0) * (i.qty || 1), 0);
   const branchLine = data.branch ? (lang === "Roman Urdu" ? `Branch: ${data.branch}` : `Branch: ${data.branch}`) : "";
@@ -977,9 +978,9 @@ function buildOrderSummary(data, lang = "") {
     : "";
 
   if (lang === "Roman Urdu") {
-    return `*Order Summary:*\n${itemLines}\n${typeLabel ? `\n${typeLabel}` : ""}\n\n*Total: Rs.${total}*\n\nOrder confirm karna hai? Reply karein *YES* ya *NO* 👇`;
+    return `*Order Summary:*\n${itemLines}\n${typeLabel ? `\n${typeLabel}` : ""}\n\n*Total: ${rs(total)}*\n\nOrder confirm karna hai? Reply karein *YES* ya *NO* 👇`;
   }
-  return `*Order Summary:*\n${itemLines}\n${typeLabel ? `\n${typeLabel}` : ""}\n\n*Total: Rs.${total}*\n\nReply *YES* to confirm or *NO* to cancel 👇`;
+  return `*Order Summary:*\n${itemLines}\n${typeLabel ? `\n${typeLabel}` : ""}\n\n*Total: ${rs(total)}*\n\nReply *YES* to confirm or *NO* to cancel 👇`;
 }
 
 function buildOrderConfirmation(ref, data, lang = "") {
@@ -989,9 +990,9 @@ function buildOrderConfirmation(ref, data, lang = "") {
     ? (lang === "Roman Urdu" ? `Delivery: ${data.address}${branchLine}` : `Delivery to: ${data.address}${branchLine}`)
     : (lang === "Roman Urdu" ? `Pickup${branchLine}` : `Pickup from store${branchLine}`);
   if (lang === "Roman Urdu") {
-    return `*Order place ho gaya!* 🎉\n\nOrder Ref: *${ref}*\n${typeText}\nTotal: *Rs.${total}*\n\nHumari team jald aap se contact karegi. Shukriya Domino's choose karne ka! 🍕`;
+    return `*Order place ho gaya!* 🎉\n\nOrder Ref: *${ref}*\n${typeText}\nTotal: *${rs(total)}*\n\nHumari team jald aap se contact karegi. Shukriya Domino's choose karne ka! 🍕`;
   }
-  return `*Order placed!* 🎉\n\nOrder Ref: *${ref}*\n${typeText}\nTotal: *Rs.${total}*\n\nOur team will confirm shortly. Thank you for choosing Domino's! 🍕`;
+  return `*Order placed!* 🎉\n\nOrder Ref: *${ref}*\n${typeText}\nTotal: *${rs(total)}*\n\nOur team will confirm shortly. Thank you for choosing Domino's! 🍕`;
 }
 
 // Uses Gemini to extract ordered items from conversation history.

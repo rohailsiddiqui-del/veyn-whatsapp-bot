@@ -64,3 +64,23 @@ whatsapp-bot/
 - **Industry verticals** — `qsr`, `b2b`, `general` with different prompt templates in `answer.mjs`
 - **Cart state machine** — `building_cart` state managed per-phone with `getOrderState`/`setOrderState`
 - **Outbound silence** — `mode: outbound` in config silences a bot without stopping it
+
+## Developer tooling: pakistan-mcp
+
+`.mcp.json` registers the [pakistan-mcp](https://zexcart.site/pakistan-mcp/) server (MIT, local, no API key) so Claude Code sessions in this repo get accurate Pakistan tools instead of guessing:
+
+- FBR salaried tax (FY2024-25 to FY2026-27) and year-on-year comparison
+- CNIC / phone / IBAN / NTN validation, bank lookup
+- PKR formatting (lakh/crore) and amounts in English/Urdu words
+- Roman Urdu to Urdu script, Urdu and Hijri dates, Pakistan cities list
+
+Requires Node.js 20+. Equivalent manual setup: `claude mcp add pakistan -- npx -y pakistan-mcp`.
+Validators check format/checksum only (no NADRA/FBR/PTA/bank lookups); Hijri dates use Umm al-Qura and can differ by a day from moon-sighting.
+
+### In-bot use of pakistan-toolkit
+
+`src/pk.mjs` wraps `pakistan-toolkit`. Order messages (cart, summary, confirmation) and the admin `orders` command now format amounts with lakh/crore grouping (`Rs 1,250` instead of `Rs.1250`), and `orders` shows a readable phone number (`0300-1234567`) when a contact has no name.
+
+### Roman Urdu voice option
+
+Set `TTS_ROMAN_URDU_SCRIPT=1` to convert Roman Urdu replies to Urdu script (via `urdu-toolkit`) before text-to-speech, so the `ur-PK` voice reads them naturally. Off by default; rare words may transliterate imperfectly, so listen to a few samples before enabling it in production.

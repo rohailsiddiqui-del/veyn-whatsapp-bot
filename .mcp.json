@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "pakistan": {
+      "command": "npx",
+      "args": ["-y", "pakistan-mcp"]
+    }
+  }
+}

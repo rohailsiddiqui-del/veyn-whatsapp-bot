@@ -9,6 +9,7 @@ import { execFile } from 'node:child_process';
 import { writeFile, unlink, readFile } from 'node:fs/promises';
 import os from 'node:os';
 import crypto from 'node:crypto';
+import { romanToUrdu } from 'urdu-toolkit';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -73,6 +74,13 @@ export async function textToVoice(text, lang = 'English') {
 
   if (!clean) return null;
 
+  // Opt-in (TTS_ROMAN_URDU_SCRIPT=1): transliterate Roman Urdu to Urdu script so the
+  // ur-PK voice pronounces it properly instead of reading Latin letters.
+  let spoken = clean;
+  if (lang === 'Roman Urdu' && process.env.TTS_ROMAN_URDU_SCRIPT === '1') {
+    try { spoken = romanToUrdu(clean) || clean; } catch { spoken = clean; }
+  }
+
   const langCode = LANG_CODE[lang] || 'en-US';
 
   // Tier 1: Google Cloud TTS (high quality, needs API enabled)
@@ -84,7 +92,7 @@ export async function textToVoice(text, lang = 'English') {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          input: { text: clean },
+          input: { text: spoken },
           voice: { languageCode: langCode, name: voice.name, ssmlGender: voice.ssmlGender },
           audioConfig: { audioEncoding: 'OGG_OPUS', speakingRate: 1.05 },
         }),
@@ -100,7 +108,7 @@ export async function textToVoice(text, lang = 'English') {
   }
 
   // Tier 2: Google Translate TTS (free, no API key, uses ffmpeg to convert mp3→ogg/opus)
-  return googleTranslateTTS(clean, langCode);
+  return googleTranslateTTS(spoken, langCode);
 }
 
 // Map BCP-47 to Google Translate language codes.

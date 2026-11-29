@@ -6,6 +6,7 @@ import { ingestUrl, ingestFile } from "./ingest.mjs";
 import { scrapeAndIngest } from "./scraper.mjs";
 import { loadStore, listSources, removeSource, saveStore } from "./store.mjs";
 import { upsertContact, logMessage, reserveMessageId, queueHandoff, listHandoffs, stats, logDemoRequest, getCampaign, listDemoRequests, usageSummary, listComplaints, resolveComplaint, listQsrOrders } from "./crm.mjs";
+import { rs, prettyPhone } from "./pk.mjs";
 
 // Admin numbers (E.164 without +). Set via env ADMIN_NUMBERS="447..,92.."
 const ADMINS = (process.env.ADMIN_NUMBERS || "").split(",").map((s) => s.trim()).filter(Boolean);
@@ -96,7 +97,7 @@ async function handleAdmin(waId, text) {
       return `Recent orders (${orders.length}):\n` + orders.slice(0, 15).map(o => {
         const items = (() => { try { return JSON.parse(o.items).map(i => i.name).join(", "); } catch { return "?"; } })();
         const t = new Date(o.ts).toLocaleString("en-PK", { timeZone: "Asia/Karachi", hour12: true });
-        return `${o.order_ref} | ${o.name || o.wa_id} | ${o.order_type || "?"} | Rs.${o.total_amount} | ${items} | ${t}`;
+        return `${o.order_ref} | ${o.name || prettyPhone(o.wa_id)} | ${o.order_type || "?"} | ${rs(o.total_amount)} | ${items} | ${t}`;
       }).join("\n");
     }
     case "help":
