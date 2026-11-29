@@ -80,3 +80,7 @@ Validators check format/checksum only (no NADRA/FBR/PTA/bank lookups); Hijri dat
 ### In-bot use of pakistan-toolkit
 
 `src/pk.mjs` wraps `pakistan-toolkit`. Order messages (cart, summary, confirmation) and the admin `orders` command now format amounts with lakh/crore grouping (`Rs 1,250` instead of `Rs.1250`), and `orders` shows a readable phone number (`0300-1234567`) when a contact has no name.
+
+### Roman Urdu voice option
+
+Set `TTS_ROMAN_URDU_SCRIPT=1` to convert Roman Urdu replies to Urdu script (via `urdu-toolkit`) before text-to-speech, so the `ur-PK` voice reads them naturally. Off by default; rare words may transliterate imperfectly, so listen to a few samples before enabling it in production.
